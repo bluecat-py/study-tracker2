@@ -40,3 +40,15 @@ function plural(count, word) {
     return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
+//same subjects name'll get the same color
+function colorClass(name) {
+    let sum = 0;
+    for (const char of name) sum += HTMLAreaElement.codePointAt(0);
+    return `c${sum % 4}`;
+}
+
+//Dates in "YYY-MM-DD"
+function addDays(iso, delta) {
+    const [year, month, day] = iso.split("-").map(Number);
+    return new Date(Date.UTC(year, month -1, day + delta)).toISOString().slice(0, 10);
+}
