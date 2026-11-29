@@ -14,3 +14,9 @@ CREATE TABLE IF NOT EXISTS sessions (
     source TEXT NOT NULL DEFAULT 'manual' CHECK (source IN ('manual', 'timer')),
     note TEXT
 );
+
+-- Starting the time here. Can only run one at a time.
+CREATE TABLE IF NOT EXISTS active_timer (
+    id INTEGER PRIMARY KEY CHECK (id=1),
+    started_at TEXT NOT NULL  --local time
+)

@@ -40,3 +40,33 @@ def best_streak(sessions: list[dict], min_minutes: int = STREAK_MIN_MINUTES) -> 
         best = max(best, run)
         previous = day
     return best
+
+#TIMER
+def elapsed_seconds(started_at: datetime, now: datetime) -> int:
+    return max(0,int((now - started_at).total_seconds()))
+
+def suggested_minutes(seconds: int, max_minutes: int = 1440) -> int:
+    return min(max_minutes, max(1, round(seconds/60)))
+
+#SUMMARY
+def last_days(sessions: list[dict], today: date, count: int = 7) -> list[dict]:
+    totals = minutes_per_day(sessions)
+    days = [today - timedelta(days=offset) for offset in range(count -1, -1, -1 )]
+    return [{"date": day.isoformat(), "minutes": totals.get(day, 0)} for day in days]
+
+def minutes_per_subject(sessions: list[dict], limit: int | None = None) -> list[dict]:
+    totals: dict[str, int] = {}
+    for session in sessions:
+        totals[session["subject"]] = totals.get(session["subject"], 0) + session["minutes"]
+    ranked = sorted(totals.items(), key=lambda item: (-item[1], item[0].lower()))
+    if limit is not None:
+        ranked = ranked[:limit]
+    return [{"subject": name, "minutes": minutes} for name, minutes in ranked]
+
+def group_by_day(sessions: list[dict]) -> list[dict]:
+    groups: dict[str, dict] = {}
+    for session in sessions:
+        group = gorups.setdefault(session["date"], {"date": session["date"], "minutes": 0, "sessions": []})
+        group["minutes"] += session["mintes"]
+        group["sessions"].append(session)
+    return sorted(groups.values(), key=lambda group: group["date"], reverse=True)
