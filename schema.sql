@@ -19,4 +19,4 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE TABLE IF NOT EXISTS active_timer (
     id INTEGER PRIMARY KEY CHECK (id=1),
     started_at TEXT NOT NULL  --local time
-)
+);

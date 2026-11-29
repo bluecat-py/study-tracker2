@@ -66,7 +66,7 @@ def minutes_per_subject(sessions: list[dict], limit: int | None = None) -> list[
 def group_by_day(sessions: list[dict]) -> list[dict]:
     groups: dict[str, dict] = {}
     for session in sessions:
-        group = gorups.setdefault(session["date"], {"date": session["date"], "minutes": 0, "sessions": []})
-        group["minutes"] += session["mintes"]
+        group = groups.setdefault(session["date"], {"date": session["date"], "minutes": 0, "sessions": []})
+        group["minutes"] += session["minutes"]
         group["sessions"].append(session)
     return sorted(groups.values(), key=lambda group: group["date"], reverse=True)
