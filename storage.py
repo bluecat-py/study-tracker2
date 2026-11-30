@@ -13,7 +13,8 @@ SCHEMA_FILE = BASE_DIR / "schema.sql"
 SESSION_SOURCES = ("manual", "timer")
 SESSION_ERROR = "Could not save the session. Check the subject exists."
 
-class TimeError(ValueError):
+class TimerError(ValueError):
+    """The timer is in the wrong state (already running or is not running)"""
 
 @contextmanager
 def connect():
@@ -54,25 +55,28 @@ def list_subjects(include_archived: bool = False) -> list[dict]:
         return [dict(row) for row in conn.execute(sql)]
 
 #SESSIONS
-def _insert_session(conn, subject_id, minutes, dat, source, started_at, note) -> int:
-    if isinstance(minutes, bool) or not isinstance(minutes, int) minutes <= 0:
+def _insert_session(conn, subject_id, minutes, day, source, started_at, note) -> int:
+    if isinstance(minutes, bool) or not isinstance(minutes, int) or minutes <= 0:
+        raise ValueError("Minutes must be a whole number above 0.")
+    if source not in SESSION_SOURCES:
         raise ValueError("Source must be 'manual' or 'timer'.")
-        if day is None:
-            day = study_day(datetime.now()).isoformat()
-        else:
-            try:
-                day = date.fromisoformat(day).isoformat()
-            except (TypeError, ValueError):
-                raise ValueError("Date must look like YYY-MM-DD.") from None
+    if day is None:
+        #the study day follows the 4:00 rollover rule
+        day = study_day(datetime.now()).isoformat()
+    else:
         try:
-            cursor = conn.execute(
-                "INSERT INTO sessions (subject_id, minutes, date, started_at, source, note) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (subject_id, minutes, day, started_at, source, note),
-            )
-        except sqlite3.IntegrityError:
-            raise ValueError(SESSION_ERROR) from None
-        return cursor.lastrowid
+            day = date.fromisoformat(day).isoformat()
+        except (TypeError, ValueError):
+            raise ValueError("Date must look like YYY-MM-DD.") from None
+    try:
+        cursor = conn.execute(
+            "INSERT INTO sessions (subject_id, minutes, date, started_at, source, note) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (subject_id, minutes, day, started_at, source, note),
+        )
+    except sqlite3.IntegrityError:
+        raise ValueError(SESSION_ERROR) from None
+    return cursor.lastrowid
 
 def add_session(
     subject_id: int,
@@ -87,7 +91,7 @@ def add_session(
     
 def list_sessions(limit: int | None = None) -> list[dict]:
     sql = """
-        SELECT sessions.id, subjects.name AS subject, sessions.minutes,
+        SELECT sessions.id, sessions.subject_id, subjects.name AS subject, sessions.minutes,
                sessions.date, sessions.source, sessions.note
         FROM sessions
         JOIN subjects ON subjects.id = sessions.subject_id
@@ -111,9 +115,9 @@ def start_timer(now: datetime | None = None) -> datetime:
     try:
         with connect() as conn:
             conn.execute("INSERT INTO active_timer (id, started_at) VALUES (1, ?)", (started.isoformat(),))
-        except sqlite3.IntegrityError:
-            raise TimeError("A timer is already running.") from None
-        return started
+    except sqlite3.IntegrityError:
+        raise TimerError("A timer is already running.") from None
+    return started
 
 def discard_timer() -> bool:
     with connect() as conn:
@@ -123,7 +127,7 @@ def stop_timer(subject_id: int, minutes: int, note: str | None = None) -> int:
     with connect() as conn:
         row = conn.execute("SELECT started_at FROM active_timer WHERE id =1").fetchone()
         if row is None:
-            raise TimeError("No timer is running.")
+            raise TimerError("No timer is running.")
         started = datetime.fromisoformat(row["started_at"])
         session_id = _insert_session(
             conn,
