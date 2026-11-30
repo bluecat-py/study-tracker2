@@ -10,6 +10,11 @@ BASE_DIR = Path(__file__).parent
 DB_FILE = BASE_DIR / "study_tracker.db"
 SCHEMA_FILE = BASE_DIR / "schema.sql"
 
+SESSION_SOURCES = ("manual", "timer")
+SESSION_ERROR = "Could not save the session. Check the subject exists."
+
+class TimeError(ValueError):
+
 @contextmanager
 def connect():
     conn = sqlite3.connect(DB_FILE)
@@ -49,6 +54,26 @@ def list_subjects(include_archived: bool = False) -> list[dict]:
         return [dict(row) for row in conn.execute(sql)]
 
 #SESSIONS
+def _insert_session(conn, subject_id, minutes, dat, source, started_at, note) -> int:
+    if isinstance(minutes, bool) or not isinstance(minutes, int) minutes <= 0:
+        raise ValueError("Source must be 'manual' or 'timer'.")
+        if day is None:
+            day = study_day(datetime.now()).isoformat()
+        else:
+            try:
+                day = date.fromisoformat(day).isoformat()
+            except (TypeError, ValueError):
+                raise ValueError("Date must look like YYY-MM-DD.") from None
+        try:
+            cursor = conn.execute(
+                "INSERT INTO sessions (subject_id, minutes, date, started_at, source, note) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (subject_id, minutes, day, started_at, source, note),
+            )
+        except sqlite3.IntegrityError:
+            raise ValueError(SESSION_ERROR) from None
+        return cursor.lastrowid
+
 def add_session(
     subject_id: int,
     minutes: int,
@@ -57,25 +82,8 @@ def add_session(
     started_at: str | None = None,
     note: str | None = None,
 ) -> int:
-    if not isinstance(minutes, int) or minutes <= 0:
-        raise ValueError("Minutes must be a whole number above 0.")
-    if day is None:
-        day = study_day(datetime.now()).isoformat()
-    else:
-        try:
-            day = date.fromisoformat(day).isoformat()
-        except(TypeError, ValueError):
-            raise ValueError("Date must look like YYYY-MM-DD.") from None
-    try:
-        with connect() as conn:
-            cursor = conn.execute(
-                "INSERT INTO sessions (subject_id, minutes, date, started_at, source, note) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (subject_id, minutes, day, started_at, source, note),
-            )
-            return cursor.lastrowid
-    except sqlite3.IntegrityError:
-        raise ValueError("Could not save the session. Check that the subject exists.") from None
+    with connect() as conn:
+        return _insert_session(conn, subject_id, minutes, day, source, started_at, note)
     
 def list_sessions(limit: int | None = None) -> list[dict]:
     sql = """
@@ -92,7 +100,42 @@ def list_sessions(limit: int | None = None) -> list[dict]:
     with connect() as conn:
         return [dict(row) for row in conn.execute(sql, params)]
 
+#TIMER
+def get_active_timer() -> datetime | None:
+    with connect() as conn:
+        row = conn.execute("SELECT started_at FROM active_timer WHERE id = 1").fetchone()
+    return datetime.fromisoformat(row["started_at"]) if row else None
 
+def start_timer(now: datetime | None = None) -> datetime:
+    started = (now or datetime.now()).replace(microsecond=0)
+    try:
+        with connect() as conn:
+            conn.execute("INSERT INTO active_timer (id, started_at) VALUES (1, ?)", (started.isoformat(),))
+        except sqlite3.IntegrityError:
+            raise TimeError("A timer is already running.") from None
+        return started
+
+def discard_timer() -> bool:
+    with connect() as conn:
+        return conn.execute("DELETE FROM active_timer WHERE id = 1").rowcount > 0
+
+def stop_timer(subject_id: int, minutes: int, note: str | None = None) -> int:
+    with connect() as conn:
+        row = conn.execute("SELECT started_at FROM active_timer WHERE id =1").fetchone()
+        if row is None:
+            raise TimeError("No timer is running.")
+        started = datetime.fromisoformat(row["started_at"])
+        session_id = _insert_session(
+            conn,
+            subject_id,
+            minutes,
+            study_day(started).isoformat(),
+            "timer",
+            started.isoformat(),
+            note,
+        )
+        conn.execute("DELETE FROM active_timer WHERE id = 1")
+        return session_id
 
 
 
