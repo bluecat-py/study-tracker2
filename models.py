@@ -27,6 +27,7 @@ class SubjectOut(BaseModel):
 
 class SessionOut(BaseModel):
     id: int
+    subject_id: int
     subject: str
     minutes: int
     date: str
@@ -48,7 +49,7 @@ class DayTotal(BaseModel):
 
 class SubjectTotal(BaseModel):
     subject: str
-    minuts: int
+    minutes: int
 
 class DayGroup(BaseModel):
     date: str
@@ -59,10 +60,10 @@ class TodayOut(BaseModel):
     date: str
     minutes_today: int
     daily_goal: int
-    current_min_minutes: int
+    streak_min_minutes: int
     current_streak: int
     best_streak: int
-    weeek: list[DayTotal]               #last 7 days, oldest first
+    week: list[DayTotal]               #last 7 days, oldest first
     week_minutes: int
     subjects: list[SubjectTotal]    #top subjects oat
     today_sessions: list[SessionOut]
