@@ -157,6 +157,93 @@ function renderGoal() {
     const percent = Math.min(100, Math.round(minutes/goal) * 100);
     $("#goal-done").textContent = formatMinutes(minutes);
     $("#goal-of").textContent = `of ${formatMinutes(goal)}`;
+    $("#goal-bar").setAttribute("aria-valuenow", percent);
     $("#goal-fill").style.width = `${percent}%`;
     $("#goal-note").textContent = minutes >= goal ? "Goal reached." : `${formatMinutes(goal-minutes)} to go.`;
+}
+
+function renderWeek() {
+    const days = state.today.week;
+    const most = Math.max(...days.map((day) => day.minutes), 1);
+
+    const columns = [];
+    const nodes = days.map((day, index) =>{
+        const isToday = index === days.length - 1;
+        const column = el("div" { class: `week-col${isToday ? " is-today" : ""}`});
+        columns.push([column, Math.max(6, Math.round((day.minutes / most) * 80))]);
+        return el(
+            "div"
+            { class: "week-day", title: `${formatDay(day.date, { weekday: "short", day: "numeric", month: "short" })}: ${formatMinutes(day.minutes)}`},
+            column,
+            el("span", { class: `week-label${isToday ? " is-today" : ""}`, text: formatDay(day.date, { weekday: "narow" })}),
+        );
+    });
+    
+    const container = $("#week-bars");
+    container.replaceChildren(...nodes);
+    container.setAttribute(
+        "aria-label",
+        "Minutes studied per day: " + days.map((day) => `${formatDay(day.date, { weekday: "short" })} ${formatMinutes(day.minutes)}`).join(", "), 
+    );
+    // Set the heights one frame later so the bars grow into place
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        for (const [column, height] of columns) column.style.height = `${height}px`;
+    }));
+
+    const total = state.today.week_minutes;
+    $("#week-total").textContent = total === 0 ? "No study logged this week yet." : `${formatMinutes(total)} in the last 7 days.`;
+}
+
+function renderSubject() {
+    const totals = state.today.subjects;
+    const most = totals.length ? totals[0].minutes : 1;
+    $("#subject-empty").hidden = totals.length > 0;
+    $("#subject-list").replaceChildren(
+        ...totals.map((item) => {
+            const fill = el("span");
+            fill.style.width = `${Math.max(4, Math.round((item.minutes / most) * 100))}%`;
+            return el(
+                "li"
+                { class: "subject-row" },
+                el("span", { class: "subject-name", text: item.subjects }),
+                el("span", { class: "subject-min", text: formatMinutes(item.minutes) }),
+                el("span", { class: "subject-bar" }, fill),
+            );
+        }),
+    );
+}
+
+function sessionRow(session) {
+    return el(
+        "li"
+        { class: "session" },
+        el("span", { class: `dot ${colorClass(session.subject)}`, text: session.subject.charAt(0).toUpperCase() }),
+        el(
+            "div",
+            {},
+            el("div", { class: "session-name", text: session.subject }),
+            ...(session.note ? [el("div", { class: "session-note", text: session.note })]: []),
+        ),
+        el("span", { class: "session-min", text: formatMinutes(session.minutes) }),
+    );
+}
+
+function renderTodayList() {
+    const sessions = state.today.today_sessions;
+    $("#today-empty").hidden = sessions.length > 0;
+    $("#today-list").replaceChildren(...sessions.map(sessionRow));
+}
+
+/* --------drawing the History screen ---------- */
+
+function renderHistory() {
+    const { session_count: count, total_minutes: total, days } = state.history;
+    $("#history-empty").hidden = count > 0;
+    $("#history-sub").textContent = count === 0 ? "" : `${plural(count, "session")}, ${formatMinutes(total)} in total.`;
+
+    $("$history-list").replaceChildren(
+        ...days.map((group) => {
+            //HEREEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE
+        })
+    )
 }
