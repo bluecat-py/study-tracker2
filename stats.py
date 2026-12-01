@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta
 
 ROLLOVER_HOUR = 4
-STREAK_MIN_MINUTES = 10
+STREAK_MIN_MINUTES = 15
 
 def study_day(now: datetime, rollover_hour: int = ROLLOVER_HOUR) -> date:
     return (now - timedelta(hours=rollover_hour)).date()

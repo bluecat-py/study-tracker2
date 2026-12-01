@@ -3,14 +3,36 @@ from datetime import datetime
 from pathlib import Path
 
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import FileResponse
-from fastapi.staticfiles import staticFiles
+from fastapi.staticfiles import StaticFiles
 
 
 import storage
-from models import Created, SessionIn, SessionOut, SubjectIn, SubjectOut, TodayOut
-from stats import best_streak, current_streak, minutes_per_day, study_day
+from models import (
+    Created,
+    HistoryOut,
+    SessionIn,
+    SessionOut,
+    SubjectIn,
+    SubjectOut,
+    TimerOut,
+    TimerStopIn,
+    TodayOut,
+)
+from stats import (
+    STREAK_MIN_MINUTES,
+    best_streak,
+    current_streak,
+    elapsed_seconds,
+    group_by_day,
+    last_days,
+    minutes_per_day,
+    minutes_per_subject,
+    study_day,
+    suggested_minutes,
+)
+from storage import TimerError
 
 DAILY_GOAL_MINUTES = 60 #Setting
 STATIC_DIR = Path(__file__).parent / "static"
@@ -53,6 +75,50 @@ def create_session(payload: SessionIn):
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from None
     return {"id": session_id}
+
+
+#TIMER
+def timer_status(now: datetime | None = None) -> dict:
+    now = now or datetime.now()
+    started = storage.get_active_timer()
+    if started is None:
+        return {"running": False}
+    seconds = elapsed_seconds(started, now)
+    return {
+        "running": True,
+        "started_at": started.isoformat(),
+        "elapsed_seconds": seconds,
+        "suggested_minutes": suggested_minutes(seconds),
+    }
+
+@app.get("/api/timer", response_model=TimerOut)
+def get_timer():
+    return timer_status()
+
+@app.post("/api/timer/start", response_model=TimerOut, status_code=201)
+def start_timer():
+    try:
+        storage.start_timer()
+    except TimerError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from None
+    return timer_status()
+
+@app.post("/api/timer/stop", response_mode=Created, status_code=201)
+def stop_timer(payload: TimerStopIn):
+    try:
+        session_id = storage.stop_timer(payload.subject_id, payload.minutes, note=payload.note)
+    except TimerError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from None
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from None
+    return {"id": session_id}
+
+@app.delete("/api/timer", status_code=204)
+def discard_timer():
+    #throw the timer away. Safe to call when nothing is running.
+    storage.discard_timer()
+    return Response(status_code=204)
+
 
 #TODAY
 @app.get("/api/today", response_model=TodayOut)
