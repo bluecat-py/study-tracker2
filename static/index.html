@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Study Tracker</title>
-        <link rel="stylesheet" href="/static/style.css">
+        <link rel="stylesheet" href="/static/base.css">
     </head>
     <body>
         <div class="app">
@@ -38,9 +38,6 @@
                         <div class="stack">
 
                             <article class="card card-streak" aria-labelledby="streak-title">
-                                <svg class="deco deco-flame" viewBox="0 0 120 150" aria-hidden="true">
-                                    <path fill-rule="evenodd" d="M60 6 C66 34 104 52 104 96 C104 126 84 146 60 146 C36 146 16 126 16 96 C16 72 30 62 38 44 C44 56 50 62 56 62 C54 42 54 24 60 6 Z M60 78 C64 94 80 102 80 118 C80 130 71 138 60 138 C49 138 40 130 40 118 C40 104 52 98 60 78 Z"/>
-                                </svg>
                                 <h2 id="streak-title" class="card-title">Study streak</h2>
                                 <p class="streak-figure">
                                     <span id="streak-count" class="streak-count">0</span>
@@ -52,9 +49,6 @@
 
                             <div class="pair">
                                 <article class="card card-goal" aria-labelledby="goal-title">
-                                    <svg class="deco deco-rings" viewBox="0 0 160 160" aria-hidden="true">
-                                        <circle cx="80" cy="80" r="30"/><circle cx="80" cy="80" r="55"/><circle cx="80" cy="80" r="80"/>
-                                    </svg>
                                     <h2 id="goal-title" class="card-title">Today's goal</h2>
                                     <p class="goal-figure">
                                         <span id="goal-done" class="goal-done">0m</span>
@@ -73,11 +67,8 @@
                                 </article>
                             </div>
 
-                            <article class="card card-subjects" aria-labelledby="subject-title">
-                                <svg class="deco deco-tri" viewBox="0 0 160 160" aria-hidden="true">
-                                    <path d="M80 14 L150 138 Q155 148 144 148 L16 148 Q5 148 10 138 Z"/>
-                                </svg>
-                                <h2 id="subject-title" class="card-title">By subject</h2>
+                            <article class="card card-subjects" aria-labelledby="subjects-title">
+                                <h2 id="subjects-title" class="card-title">By subject</h2>
                                 <ul id="subject-list" class="subject-list"></ul>
                                 <p id="subject-empty" class="card-note" hidden>Log a session and your subjects show up here.</p>
                             </article>
@@ -91,8 +82,8 @@
                                 <p id="timer-clock" class="timer-clock" aria-hidden="true">0:00</p>
                                 <p id="timer-note" class="card-note">Start it when you sit down to study.</p>
                                 <div class="timer-actions">
-                                    <button id="timer-start" class="btn-pink" type="button">Start timer</button>
-                                    <button id="timer-stop" class="btn-pink" type="button" hidden>Stop and save</button>
+                                    <button id="timer-start" class="btn-primary" type="button">Start timer</button>
+                                    <button id="timer-stop" class="btn-primaryku" type="button" hidden>Stop and save</button>
                                     <button id="timer-discard" class="btn-ghost" type="button" hidden>Discard</button>
                                 </div>
                             </section>
