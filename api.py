@@ -48,7 +48,7 @@ app = FastAPI(title="Study Tracker", lifespan=lifespan)
 
 #SUBJECTS
 @app.get("/api/subjects", response_model=list[SubjectOut])
-def get_subject():
+def get_subjects():
     return storage.list_subjects()
 
 @app.post("/api/subjects", response_model=SubjectOut, status_code=201)
@@ -103,14 +103,14 @@ def start_timer():
         raise HTTPException(status_code=409, detail=str(error)) from None
     return timer_status()
 
-@app.post("/api/timer/stop", response_mode=Created, status_code=201)
+@app.post("/api/timer/stop", response_model=Created, status_code=201)
 def stop_timer(payload: TimerStopIn):
     try:
         session_id = storage.stop_timer(payload.subject_id, payload.minutes, note=payload.note)
     except TimerError as error:
         raise HTTPException(status_code=409, detail=str(error)) from None
     except ValueError as error:
-        raise HTTPException(status_code=409, detail=str(error)) from None
+        raise HTTPException(status_code=400, detail=str(error)) from None
     return {"id": session_id}
 
 @app.delete("/api/timer", status_code=204)
@@ -120,11 +120,14 @@ def discard_timer():
     return Response(status_code=204)
 
 
-#TODAY
+#SCREENS
 @app.get("/api/today", response_model=TodayOut)
 def get_today():
+    #eveything the today screen needs
+    now = datetime.now()
     sessions = storage.list_sessions()
-    today = study_day(datetime.now())
+    today = study_day(now)
+    week = last_days(sessions, today, 7)
     return {
         "date": today.isoformat(),
         "minutes_today": minutes_per_day(sessions).get(today, 0),
@@ -132,6 +135,20 @@ def get_today():
         "streak_min_minutes": STREAK_MIN_MINUTES,
         "current_streak": current_streak(sessions, today),
         "best_streak": best_streak(sessions),
+        "week": week,
+        "week_minutes": sum(day["minutes"] for day in week),
+        "subjects": minutes_per_subject(sessions, limit=4),
+        "today_sessions": [s for s in sessions if s["date"] == today.isoformat()],
+        "timer": timer_status(now),
+    }
+
+@app.get("/api/history", response_model=HistoryOut)
+def get_history():
+    sessions = storage.list_sessions()
+    return{
+        "session_count": len(sessions),
+        "total_minutes": sum(s["minutes"] for s in sessions),
+        "days": group_by_day(sessions),
     }
 
 #UI
@@ -139,4 +156,4 @@ def get_today():
 def index():
     return FileResponse(STATIC_DIR / "index.html")
 
-app.mount("/static", StaticFiles(directory=STATIC_DIR,) name="static")
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
