@@ -243,7 +243,20 @@ function renderHistory() {
 
     $("$history-list").replaceChildren(
         ...days.map((group) => {
-            //HEREEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE
-        })
-    )
+            let label = formatDay(group.date, { weelday: "short", day: "numeric", month: "short" });
+            if (group.date === state.today.date) label = "Today";
+            else if (group.date === addDays(state.today.date, -1)) label = "Yesterday";
+            return el(
+                "section",
+                { class: "history-day" },
+                el(
+                    "div",
+                    { class: "history-head "},
+                    el("h2", { text: label }),
+                    el("span", { class: "history-total", text: formatMinutes(group.minutes) }),
+                ),
+                el("ul", { class: "session-list" }, ...group.sessions.map(sessionRow)),
+            );
+        }),
+    );
 }
