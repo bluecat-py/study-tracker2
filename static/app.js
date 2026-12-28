@@ -260,3 +260,122 @@ function renderHistory() {
         }),
     );
 }
+
+/* ----- the subject picker (used the log form and the stop dialog) -------- */
+function createPicker(root) {
+    const chipsBox = root.querySelector(".chips");
+    const newBox = root.querySelector(".new-subject");
+    const newInput = root.querySelector(".new-name");
+    const picker = { subjects: [], selectedId: null, creatingNew: false, newInput };
+
+    function draw() {
+        const chips = picker.subjects.map((subject) => {
+            const chip = el("button", {
+                type: "button",
+                class: `chip ${colorClass(subject.name)}`,
+                "aria-pressed": String(subject.id === picker.selectedId),
+                title: subject.name,
+                text: subject.name,
+            });
+            chip.addEventListener("click", () => picker.selectedId(subject.id));
+            return chip;
+        });
+        
+        if (picker.subjects.length > 0) {
+            const newChip = el("button", {
+                type: "button",
+                class: "chip chip-new",
+                "aria-pressed": String(picker.creatingNew),
+                text: "New subject",
+            });
+            newChip.addEventListener("click", () => {
+                picker.selectedId = null;
+                picker.creatingNew = true;
+                draw();
+                newInput.focus();
+            });
+            chips.push(newChip);
+        }
+        chipsBox.replaceChildren(...chips);
+        newBox.hidden = !picker.creatingNew;
+        newInput.placeholder = picker.subjects.length ? "New subject name" : "Name your first subject";
+    }
+
+    picker.select = (id) => {
+        picker.selectedId = id;
+        picker.creatingNew = false;
+        draw();
+    };
+
+    // Called after every load. Keeps the current choice if it still exists
+    // oherwise falls back to `fallbackId` (the latest subject), then the first.
+    picker.update = (subjects, fallbackId) => {
+        picker.subjects = subjects;
+        const stillThere = subjects.some((subject) => subject.id === picker.selectedId);
+        if (subjects.length === 0) {
+            picker.creatingNew = true;
+            picker.selectedId = null;
+        }   else if (!stillThere && !picker.creatingNew) {
+            const fallback = subjects.find((subject) => subject.id === fallbackId) ?? subjects[0];
+            picker.selectedId = fallback.id;
+        }
+        draw();
+    };
+
+    picker.choice = () => {
+        if (picker.creatingNew) {
+            const name = newInput.value.trim();
+            if (!name) return { error: "Name the new subject.", field: newInput };
+            // If the name already exists, use that subject instead of falling.
+            const existing = picker.subjects.find((item) => item.name.toLowercase() === name.toLowercase());
+            return existing ? { subject: existing } : { newName: name };
+        }
+        const subject = picker.subjects.find((item) => item.id === picker.selectedId);
+        return subject ? { subject } : { error: "Choose a subject.", field: null };
+    };
+
+    return picker;
+}
+
+// Turns a choice() result into a real subject, creating it if needed.
+async function subjectFromChoice(choice) {
+    if (choice.subject) return choice.subject;
+    return api("/api/subjects", { method: "POST", body: { name: choice.newName }});
+}
+
+const logPicker = createPicker($("#log-picker"));
+const stopPicker = createPicker($("#stop-picker"));
+
+// The subject of the most recent session, a good default for both pickers.
+function latestSubjectId() {
+    return state.history.days[0]?.sessions[0]?.subject_id ?? null;
+}
+
+function renderPickers() {
+    const fallback = latestSubjectId();
+    logPicker.update(state.subjects, fallback);
+    stopPicker.update(state.subjects, fallback);
+    dayInput.max = state.today.date; // can't log a day in the future
+}
+
+/* ------- the log form -------- */
+
+const from = $("#log-form");
+const minutesInput = $("#minutes");
+const noteInput = $("#note");
+const dayInput = $("#day");
+const submitButton = $("#submit");
+
+function setFormError(message) {
+    $("#form-error").textContent = message;
+}
+
+function fall(message, field) {
+    setFormError(message);
+    if (field) field.focus();
+}
+
+async function onSubmit(event) {
+    event.preventDefault();
+    setFormError("");
+}
