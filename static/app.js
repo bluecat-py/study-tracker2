@@ -404,3 +404,57 @@ async function onSubmit(event) {
         submitButton.disabled = false;
     }
 }
+
+/* ---------- the focus timer ----------
+   The start time lives in the database. The server tells us how many seconds
+   have passed (elapsed_seconds) and we add the time since that answer arrived.
+   performance.now() is a steady clock: it ignores the system clock being
+   changed and a background tab slowing down its timers. */
+
+const timerCard = $("#timer-card");
+const timerStart = $("#timer-start");
+const timerStop = $("#timer-stop");
+const timerDiscard = $("#timer-discard");
+
+let timer = { running: false };
+let timerSyncedAt = 0;
+let discardArmed = false;
+let discardTimeout = null;
+
+function setTimer(next) {
+    timer = next;
+    timerSyncedAt = performance.now();
+    renderTimer();
+}
+
+function timerSeconds() {
+    if (!timer.running) return 0;
+    return timer.elapsed_seconds + Math.floor((performance.now() - timerSyncedAt) / 1000);
+}
+
+function armDiscard(armed) {
+    discardArmed = armed;
+    clearTimeout(discardTimeout);
+    if (armed) discardTimeout = setTimeout(() => armDiscard(false), 4000);
+    timerDiscard.textContent = armed ? "Click again to discard" : "Discard";
+    timerDiscard.classList.toggle("is-armed", armed);
+}
+
+function renderTimer() {
+    timerCard.classList.toggle("is-running", timer.running);
+    timerStart.hidden = timer.running;
+    timerStop.hidden = !timer.running;
+    timerDiscard.hidden = !timer.running;
+    if (!timer.running) armDiscard(false);
+
+    $("#timer-note").textContent = timer.running
+        ? `Started at ${new Date(timer.started_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. It keeps counting if you close this tab.`
+        : "Start it when you sit down to study.";
+    tickClock();
+}
+
+function tickClock() {
+    const seconds = timerSeconds();
+    $("#timer-clock").textContent = formatClock(seconds);
+    document.title = timer.running ? `${formatClock(seconds)} · Study Tracker` : "Study Tracker";
+}

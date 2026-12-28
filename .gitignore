@@ -1,3 +1,5 @@
 .venv/
 __pycache__/
 study_tracker.db
+test_storage.py
+test_stats.py
