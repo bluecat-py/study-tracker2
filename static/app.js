@@ -378,4 +378,29 @@ function fail(message, field) {
 async function onSubmit(event) {
     event.preventDefault();
     setFormError("");
+
+    const minutes = Number(minutesInput.value);
+    if (minutesInput.value.trim() === "" || !Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
+        return fail("Enter whole minutes between 1 and 1440.", minutesInput);
+    }
+    const choice = logPicker.choice();
+    if (choice.error) return fail(choice.error, choice.field);
+
+    submitButton.disabled = true;
+    try {
+        const subject = await subjectFromChoice(choice);
+        await api("/api/sessions", {
+            method: "POST",
+            body: { subject_id: subject.id, minutes, note: noteInput.value.trim() || null, date: dayInput.value || null },
+        });
+        logPicker.select(subject.id);
+        form.reset();
+        await loadOrShowError(); //refresh screen then confirm
+        showToast(`Logged ${formatMinutes(minutes)} of ${subject.name}.`);
+    }   catch (error) {
+        setFormError(error.message);
+        loadOrShowError(); //the subject may have been created even though the session failed
+    }   finally {
+        submitButton.disabled = false;
+    }
 }
