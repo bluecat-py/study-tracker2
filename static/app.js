@@ -524,3 +524,44 @@ async function openStopDialog() {
         timerStop.disabled = false;
     }
 }
+
+async function onStopSubmit(event) {
+    event.preventDefault();
+    const error = $("#stop-error");
+    error.textContent = "";
+
+    const minutes = Number(stopMinutes.value);
+    if (stopMinutes.value.trim() === "" || !Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
+        error.textContent = "Enter whole minutes between 1 and 1440.";
+        return stopMinutes.focus();
+    }
+    const choice = stopPicker.choice();
+    if (choice.error) {
+        error.textContent = choice.error;
+        return choice.field?.focus();
+    }
+
+    stopSave.disabled = true;
+    try {
+        const subject = await subjectFromChoice(choice);
+        await api("/api/timer/stop", {
+            method: "POST",
+            body: { subject_id: subject.id, minutes, note: stopNote.value.trim() || null },
+        });
+        stopPicker.select(subject.id);
+        logPicker.select(subject.id);
+        stopDialog.close();
+        await syncTimer();
+        await loadOrShowError();
+        showToast(`Saved ${formatMinutes(minutes)} of ${subject.name}.`);
+    }   catch (problem) {
+        error.textContent = problem.message;
+        if (/no timer is running/i.test(problem.message)) {
+            stopDialog.close();
+            await syncTimer();
+        }
+        loadOrShowError();
+    }   finally {
+        stopSave.disabled = false;
+    }
+}
