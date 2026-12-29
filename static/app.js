@@ -565,3 +565,26 @@ async function onStopSubmit(event) {
         stopSave.disabled = false;
     }
 }
+
+//--------toast----------
+
+let toastTimer = null;
+function showToast(message) {
+    const toast = $("#toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+}
+
+//---------switching screens------------
+
+function showView() {
+    const name = location.hash === "#history" ? "history" : "today";
+    $("#view-today").hidden = name !== "today";
+    $("#view-history").hidden = name !== "history";
+    document.querySelectorAll(".nav-link").forEach((link) => {
+        if (link.dataset.view === name) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+    });
+}
