@@ -251,7 +251,7 @@ function renderHistory() {
                 { class: "history-day" },
                 el(
                     "div",
-                    { class: "history-head "},
+                    { class: "history-head"},
                     el("h2", { text: label }),
                     el("span", { class: "history-total", text: formatMinutes(group.minutes) }),
                 ),

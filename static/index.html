@@ -1,186 +1,200 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Study Tracker</title>
-        <link rel="stylesheet" href="/static/base.css">
-    </head>
-    <body>
-        <div class="app">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Tracker</title>
+  <link rel="stylesheet" href="/static/base.css">
+  <script>
+    // Apply a saved light/dark choice before the page paints, so it doesn't flash.
+    try {
+      const saved = localStorage.getItem("theme");
+      if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <div class="app">
 
-            <aside class="sidebar">
-                <div class="brand">study<br> tracker</div>
-                <nav class="nav" aria-label="Main">
-                    <a class="nav-link" href="#today" data-view="today">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" class="fill"/></svg>
-                        Today
-                    </a>
-                    <a class="nav-link" href="#history" data-view="history">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>
-                        History
-                    </a>
-                </nav>
-                <p class="sidebar-date" id="study-day"></p>
-            </aside>
-            
-            <main class="main">
-                <p id="load-error" class="banner" role="alert" hidden></p>
+    <aside class="sidebar">
+      <div class="brand">study<br> tracker</div>
+      <nav class="nav" aria-label="Main">
+        <a class="nav-link" href="#today" data-view="today">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" class="fill"/></svg>
+          Today
+        </a>
+        <a class="nav-link" href="#history" data-view="history">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>
+          History
+        </a>
+      </nav>
+      <button id="theme-toggle" class="theme-toggle" type="button">
+        <svg class="i-auto" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path class="fill" d="M12 4a8 8 0 0 1 0 16z"/></svg>
+        <svg class="i-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>
+        <svg class="i-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+        <span class="label">Theme: Auto</span>
+      </button>
+      <p class="sidebar-date" id="study-day"></p>
+    </aside>
 
-                <!--   TODAY   -->
-                <section id="view-today" class="view" aria-labelledby="greeting">
-                    <header class="hero">
-                        <h1 id="greeting">Hello</h1>
-                        <p id="greeting-sub" class="hero-sub"></p>
-                    </header>
-                    
-                    <div class="today-grid">
-                        <div class="stack">
+    <main class="main">
+      <p id="load-error" class="banner" role="alert" hidden></p>
 
-                            <article class="card card-streak" aria-labelledby="streak-title">
-                                <h2 id="streak-title" class="card-title">Study streak</h2>
-                                <p class="streak-figure">
-                                    <span id="streak-count" class="streak-count">0</span>
-                                    <span id="streak-unit" class="streak-unit">days</span>
-                                </p>
-                                <p id="streak-note" class="card-note"></p>
-                                <p id="best-streak" class="card-meta"></p>
-                            </article>
+      <!-- ===== Today ===== -->
+      <section id="view-today" class="view" aria-labelledby="greeting">
+        <header class="hero">
+          <h1 id="greeting">Hello</h1>
+          <p id="greeting-sub" class="hero-sub"></p>
+        </header>
 
-                            <div class="pair">
-                                <article class="card card-goal" aria-labelledby="goal-title">
-                                    <h2 id="goal-title" class="card-title">Today's goal</h2>
-                                    <p class="goal-figure">
-                                        <span id="goal-done" class="goal-done">0m</span>
-                                        <span id="goal-of" class="goal-of"></span>
-                                    </p>
-                                    <div id="goal-bar" class="bar" role="progressbar" aria-labelledby="goal-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                                        <span id="goal-fill"></span>
-                                    </div>
-                                    <p id="goal-note" class="card-note"></p>
-                                </article>
+        <div class="today-grid">
+          <div class="stack">
 
-                                <article class="card card-week" aria-labelledby="week-title">
-                                    <h2 id="week-title" class="card-title">Last 7 days</h2>
-                                    <div id="week-bars" class="week-bars" role="img"></div>
-                                    <p id="week-total" class="card-note"></p>
-                                </article>
-                            </div>
+            <article class="card card-streak" aria-labelledby="streak-title">
+              <h2 id="streak-title" class="card-title">Study streak</h2>
+              <p class="streak-figure">
+                <span id="streak-count" class="streak-count">0</span>
+                <span id="streak-unit" class="streak-unit">days</span>
+              </p>
+              <p id="streak-note" class="card-note"></p>
+              <p id="best-streak" class="card-meta"></p>
+            </article>
 
-                            <article class="card card-subjects" aria-labelledby="subjects-title">
-                                <h2 id="subjects-title" class="card-title">By subject</h2>
-                                <ul id="subject-list" class="subject-list"></ul>
-                                <p id="subject-empty" class="card-note" hidden>Log a session and your subjects show up here.</p>
-                            </article>
-                        </div>
+            <div class="pair">
+              <article class="card card-goal" aria-labelledby="goal-title">
+                <h2 id="goal-title" class="card-title">Today's goal</h2>
+                <p class="goal-figure">
+                  <span id="goal-done" class="goal-done">0m</span>
+                  <span id="goal-of" class="goal-of"></span>
+                </p>
+                <div id="goal-bar" class="bar" role="progressbar" aria-labelledby="goal-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                  <span id="goal-fill"></span>
+                </div>
+                <p id="goal-note" class="card-note"></p>
+              </article>
 
-                        <div class="rail">
-                            <section id="timer-card" class="card card-timer" aria-labelledby="timer-title">
-                                <h2 id="timer-title" class="card-title">
-                                    <span class="live-dot" aria-hidden="true"></span>Focus timer
-                                </h2>
-                                <p id="timer-clock" class="timer-clock" aria-hidden="true">0:00</p>
-                                <p id="timer-note" class="card-note">Start it when you sit down to study.</p>
-                                <div class="timer-actions">
-                                    <button id="timer-start" class="btn-primary" type="button">Start timer</button>
-                                    <button id="timer-stop" class="btn-primaryku" type="button" hidden>Stop and save</button>
-                                    <button id="timer-discard" class="btn-ghost" type="button" hidden>Discard</button>
-                                </div>
-                            </section>
-                            
-                            <form id="log-form" class="card card-form" novalidate>
-                                <h2 class="card-title">Log study time</h2>
+              <article class="card card-week" aria-labelledby="week-title">
+                <h2 id="week-title" class="card-title">Last 7 days</h2>
+                <div id="week-bars" class="week-bars" role="img"></div>
+                <p id="week-total" class="card-note"></p>
+              </article>
+            </div>
 
-                                <fieldset id="log-picker" class="field picker">
-                                    <legend>Subject</legend>
-                                    <div class="chips"></div>
-                                    <div class="new-subject" hidden>
-                                        <input class="input new-name" type="text" maxlength="60" autocomplete="off" placeholder="New subject name" aria-label="New subject name">
-                                    </div>
-                                </fieldset>
+            <article class="card card-subjects" aria-labelledby="subjects-title">
+              <h2 id="subjects-title" class="card-title">By subject</h2>
+              <ul id="subject-list" class="subject-list"></ul>
+              <p id="subject-empty" class="card-note" hidden>Log a session and your subjects show up here.</p>
+            </article>
 
-                                <div class="field">
-                                    <label for="minutes">Minutes</label>
-                                    <input id="minutes" class="input" type="number" inputmode="numeric" min="1" max="1440" placeholder="45">
-                                    <div class="presets" role="group" aria-label="Quick amounts">
-                                        <button type="button" class="preset" data-minutes="15">15</button>
-                                        <button type="button" class="preset" data-minutes="25">25</button>
-                                        <button type="button" class="preset" data-minutes="45">45</button>
-                                        <button type="button" class="preset" data-minutes="60">60</button>
-                                    </div>
-                                </div>
+          </div>
 
-                                <div class="field">
-                                    <label for="note">Note <span class="optional">(optional)</span></label>
-                                    <input id="note" class="input" type="text" maxlength="500" autocomplete="off" placeholder="What did you work on?">
-                                </div>
+          <div class="rail">
+            <section id="timer-card" class="card card-timer" aria-labelledby="timer-title">
+              <h2 id="timer-title" class="card-title">
+                <span class="live-dot" aria-hidden="true"></span>Focus timer
+              </h2>
+              <p id="timer-clock" class="timer-clock" aria-hidden="true">0:00</p>
+              <p id="timer-note" class="card-note">Start it when you sit down to study.</p>
+              <div class="timer-actions">
+                <button id="timer-start" class="btn-primary" type="button">Start timer</button>
+                <button id="timer-stop" class="btn-primary" type="button" hidden>Stop and save</button>
+                <button id="timer-discard" class="btn-ghost" type="button" hidden>Discard</button>
+              </div>
+            </section>
 
-                                <details class="more">
-                                    <summary>Studied on another day?</summary>
-                                    <div class="field">
-                                        <label for="day">Day</label>
-                                        <input id="day" class="input" type="date">
-                                    </div>
-                                </details>
-                                
-                                <p id="form-error" class="form-error" role="alert"></p>
-                                <button id="submit" class="btn-primary" type="submit">Log session</button>
-                            </form>
+            <form id="log-form" class="card card-form" novalidate>
+              <h2 class="card-title">Log study time</h2>
 
-                            <section class="card card-today" aria-labelledby="today-title">
-                                <h2 id="today-title" class="card-title">Logged today</h2>
-                                <ul id="today-list" class="session-list"></ul>
-                                <p id="today-empty" class="card-note" hidden>Nothing logged yet today.</p>
-                            </section>
-                        </div>
-                    </div>
-                </section>
+              <fieldset id="log-picker" class="field picker">
+                <legend>Subject</legend>
+                <div class="chips"></div>
+                <div class="new-subject" hidden>
+                  <input class="input new-name" type="text" maxlength="60" autocomplete="off" placeholder="New subject name" aria-label="New subject name">
+                </div>
+              </fieldset>
 
-                <!----History------>
-                <section id="view-history" class="view" aria-labelledby="history-title" hidden>
-                    <header class="hero">
-                        <h1 id="history-title">History</h1>
-                        <p id="history-sub" class="hero-sub"></p>
-                    </header>
-                    <div id="history-list" class="history"></div>
-                    <p id="history-empty" class="card-note" hidden>No sessions yet. Log one from the Today screen.</p>
-                </section>
-            </main>
-        </div>
-        
-        <dialog id="stop-dialog" class="dialog" aria-labelledby="stop-title">
-            <form id="stop-form" novalidate>
-                <h2 id="stop-title" class="dialog-title">Save this session</h2>
-                <p id="stop-summary" class="card-note"></p>
-                <p id="stop-warning" class="dialog-warning" hidden></p>
+              <div class="field">
+                <label for="minutes">Minutes</label>
+                <input id="minutes" class="input" type="number" inputmode="numeric" min="1" max="1440" placeholder="45">
+                <div class="presets" role="group" aria-label="Quick amounts">
+                  <button type="button" class="preset" data-minutes="15">15</button>
+                  <button type="button" class="preset" data-minutes="25">25</button>
+                  <button type="button" class="preset" data-minutes="45">45</button>
+                  <button type="button" class="preset" data-minutes="60">60</button>
+                </div>
+              </div>
 
-                <fieldset id="stop-picker" class="field picker">
-                    <legend>Subject</legend>
-                    <div class="chips"></div>
-                    <div class="new-subject" hidden>
-                        <input class="input new-name" type="text" maxlength="60" autocomplete="off" placeholder="New subject name" aria-label="New subject name">
-                    </div>
-                </fieldset>
+              <div class="field">
+                <label for="note">Note <span class="optional">(optional)</span></label>
+                <input id="note" class="input" type="text" maxlength="500" autocomplete="off" placeholder="What did you work on?">
+              </div>
 
+              <details class="more">
+                <summary>Studied on another day?</summary>
                 <div class="field">
-                    <label for="stop-minutes">Minutes</label>
-                    <input id="stop-minutes" class="input" type="number" inputmode="numeric" min="1" max="1440">
+                  <label for="day">Day</label>
+                  <input id="day" class="input" type="date">
                 </div>
+              </details>
 
-                <div class="field">
-                    <label for="stop-note">Note <span class="optional">(optional)</span></label>
-                    <input id="stop-note" class="input" type="text" maxlength="500" autocomplete="off" placeholder="What did you work on?">
-                </div>
-                
-                <p id="stop-error" class="form-error" role="alert"></p>
-                <div class="dialog-actions">
-                    <button id="stop-save" class="btn-primary" type="submit">Save session</button>
-                    <button id="stop-cancel" class="btn-secondary" type="button">Keep timing</button>
-                </div>
+              <p id="form-error" class="form-error" role="alert"></p>
+              <button id="submit" class="btn-primary" type="submit">Log session</button>
             </form>
-        </dialog>
 
-        <div id="toast" class="toast" role="status" aria-live="polite"></div>
-        <script src="/static/app.js" defer></script>
-    </body>
+            <section class="card card-today" aria-labelledby="today-title">
+              <h2 id="today-title" class="card-title">Logged today</h2>
+              <ul id="today-list" class="session-list"></ul>
+              <p id="today-empty" class="card-note" hidden>Nothing logged yet today.</p>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== History ===== -->
+      <section id="view-history" class="view" aria-labelledby="history-title" hidden>
+        <header class="hero">
+          <h1 id="history-title">History</h1>
+          <p id="history-sub" class="hero-sub"></p>
+        </header>
+        <div id="history-list" class="history"></div>
+        <p id="history-empty" class="card-note" hidden>No sessions yet. Log one from the Today screen.</p>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="stop-dialog" class="dialog" aria-labelledby="stop-title">
+    <form id="stop-form" novalidate>
+      <h2 id="stop-title" class="dialog-title">Save this session</h2>
+      <p id="stop-summary" class="card-note"></p>
+      <p id="stop-warning" class="dialog-warning" hidden></p>
+
+      <fieldset id="stop-picker" class="field picker">
+        <legend>Subject</legend>
+        <div class="chips"></div>
+        <div class="new-subject" hidden>
+          <input class="input new-name" type="text" maxlength="60" autocomplete="off" placeholder="New subject name" aria-label="New subject name">
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label for="stop-minutes">Minutes</label>
+        <input id="stop-minutes" class="input" type="number" inputmode="numeric" min="1" max="1440">
+      </div>
+
+      <div class="field">
+        <label for="stop-note">Note <span class="optional">(optional)</span></label>
+        <input id="stop-note" class="input" type="text" maxlength="500" autocomplete="off" placeholder="What did you work on?">
+      </div>
+
+      <p id="stop-error" class="form-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="stop-save" class="btn-primary" type="submit">Save session</button>
+        <button id="stop-cancel" class="btn-secondary" type="button">Keep timing</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js" defer></script>
+</body>
 </html>

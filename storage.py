@@ -67,7 +67,7 @@ def _insert_session(conn, subject_id, minutes, day, source, started_at, note) ->
         try:
             day = date.fromisoformat(day).isoformat()
         except (TypeError, ValueError):
-            raise ValueError("Date must look like YYY-MM-DD.") from None
+            raise ValueError("Date must look like YYYY-MM-DD.") from None
     try:
         cursor = conn.execute(
             "INSERT INTO sessions (subject_id, minutes, date, started_at, source, note) "

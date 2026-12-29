@@ -1,46 +1,57 @@
-/*Vanilla design*/
+/* base.css: the default look. Clean, neutral, one accent colour.
 
+   Structure and behaviour live here. Every colour, radius, border, shadow and
+   the font come from the tokens in :root. A theme is a file loaded after this
+   one that overrides tokens, and may add its own rules (for example a drawing
+   on .card-streak::before). Stable hooks for themes: .card-streak, .card-goal,
+   .card-week, .card-subjects, .card-timer, .card-form, .card-today. */
 
 @font-face {
-    font-family: "DM Sans";
-    src: url("static/fonts/DMSans-Variable.ttf") format("truetype");
-    font-weight: 100 1000;
-    font-display: swap;
+  font-family: "DM Sans";
+  src: url("/static/fonts/DMSans-Variable.ttf") format("truetype");
+  font-weight: 100 1000;
+  font-display: swap;
 }
 
 :root {
-    /*surfaces and text*/
-    --bg: #f6f6f3;
-    --surface: #ffffff;
-    --field: var(--bg);
-    --line: #e3e3dd;
-    --ink: #1c1c1a;
-    --ink-soft: #66665f;
+  /* follows the system setting; the toggle forces light or dark with data-theme */
+  color-scheme: light dark;
 
-    /*accent*/
-    --accent: #4553d6;
-    --accent-ink: #ffffff;
-    --accent-soft: #eceefc;
-      /* dark surfaces (the timer card) */
-  --inverse: #1c1c1a;
-  --inverse-ink: #f6f6f3;
+  /* every colour is light-dark(day value, night value) */
+
+  /* surfaces and text */
+  --bg: light-dark(#f6f6f3, #151514);
+  --surface: light-dark(#ffffff, #1f1f1d);
+  --field: var(--bg);
+  --line: light-dark(#e3e3dd, #34342f);
+  --ink: light-dark(#1c1c1a, #ecece6);
+  --ink-soft: light-dark(#66665f, #a4a49b);
+
+  /* accent */
+  --accent: light-dark(#4553d6, #8e99f7);
+  --accent-ink: light-dark(#ffffff, #101028);
+  --accent-soft: light-dark(#eceefc, #262a4d);
+
+  /* raised dark surfaces (the timer card, the toast) */
+  --inverse: light-dark(#1c1c1a, #2d2d2a);
+  --inverse-ink: light-dark(#f6f6f3, #f1f1eb);
 
   /* states */
-  --error: #b42318;
-  --error-ink: #ffffff;
-  --warn: #fff3cd;
+  --error: light-dark(#b42318, #ff8f85);
+  --error-ink: light-dark(#ffffff, #2a0a08);
+  --warn: light-dark(#fff3cd, #4a3d12);
 
-  /* subject colours*/
-  --tag-0: #dfe5ff;
-  --tag-1: #ffe0ea;
-  --tag-2: #d7f0df;
-  --tag-3: #fff0c4;
+  /* subject colours, picked by name (c0 to c3 in app.js) */
+  --tag-0: light-dark(#dfe5ff, #2c3566);
+  --tag-1: light-dark(#ffe0ea, #5a2a3d);
+  --tag-2: light-dark(#d7f0df, #25503a);
+  --tag-3: light-dark(#fff0c4, #5a4a1c);
 
   /* tints derived from the ink colour */
   --track: color-mix(in srgb, var(--ink) 10%, transparent);
   --track-strong: color-mix(in srgb, var(--ink) 22%, transparent);
   --hover: color-mix(in srgb, var(--ink) 6%, transparent);
-  --overlay: rgb(20 20 18 / 0.5);
+  --overlay: light-dark(rgb(20 20 18 / 0.5), rgb(0 0 0 / 0.65));
 
   /* shape */
   --radius-lg: 16px;
@@ -53,6 +64,9 @@
 
   --font: "DM Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -77,7 +91,7 @@ body {
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 
-/*------ page frame ------*/
+/* ---------- page frame ---------- */
 
 .app {
   display: grid;
@@ -130,11 +144,36 @@ body {
 .nav-link svg .fill { fill: currentColor; stroke: none; }
 
 .sidebar-date {
-  margin: auto 0 0;
+  margin: 0;
   padding: 0 12px;
   font-size: 0.9rem;
   color: var(--ink-soft);
 }
+
+.theme-toggle {
+  appearance: none;
+  display: flex; align-items: center; gap: 10px;
+  margin: auto 0 10px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit; font-size: 0.92rem; font-weight: 600;
+  cursor: pointer;
+}
+.theme-toggle:hover { background: var(--hover); color: var(--ink); }
+.theme-toggle svg {
+  width: 20px; height: 20px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.theme-toggle svg .fill { fill: currentColor; stroke: none; }
+/* show only the icon that matches the current choice (none set = auto) */
+.theme-toggle .i-light, .theme-toggle .i-dark { display: none; }
+:root[data-theme="light"] .theme-toggle .i-auto,
+:root[data-theme="dark"] .theme-toggle .i-auto { display: none; }
+:root[data-theme="light"] .theme-toggle .i-light,
+:root[data-theme="dark"] .theme-toggle .i-dark { display: block; }
 
 .main { min-width: 0; padding-top: 6px; }
 
@@ -147,7 +186,7 @@ body {
   font-weight: 600;
 }
 
-/*--------headings---------*/
+/* ---------- headings ---------- */
 
 .hero { margin-bottom: 26px; }
 
@@ -161,7 +200,7 @@ body {
 
 .hero-sub { margin: 10px 0 0; max-width: 52ch; font-size: 1.05rem; color: var(--ink-soft); }
 
-/*--------layout of the Today screen---------*/
+/* ---------- layout of the Today screen ---------- */
 
 .today-grid {
   display: grid;
@@ -173,7 +212,7 @@ body {
 .stack, .rail { display: grid; gap: 20px; min-width: 0; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 
-/*---------cards---------*/
+/* ---------- cards ---------- */
 
 /* position and overflow let a theme draw decorations inside a card */
 .card {
@@ -189,7 +228,6 @@ body {
 .card-title { margin: 0 0 14px; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
 .card-note { margin: 12px 0 0; color: var(--ink-soft); font-weight: 500; }
 .card-meta { margin: 6px 0 0; font-weight: 600; }
-
 
 /* streak: the one big moment on the page */
 .card-streak {
@@ -239,7 +277,8 @@ body {
 .subject-bar { grid-column: 1 / -1; height: 8px; border-radius: var(--radius-pill); background: var(--track); overflow: hidden; }
 .subject-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 
-/*--------the log form----------*/
+/* ---------- the log form ---------- */
+
 .field { margin: 0 0 18px; padding: 0; border: 0; min-width: 0; }
 .field label, .field legend { display: block; margin: 0 0 8px; padding: 0; font-size: 0.92rem; font-weight: 600; }
 .optional { font-weight: 500; color: var(--ink-soft); }
@@ -458,8 +497,10 @@ body {
   .nav { display: flex; margin: 0; gap: 4px; }
   .nav-link { padding: 9px 12px; }
   .sidebar-date { display: none; }
+  .theme-toggle { margin: 0; padding: 9px; }
+  .theme-toggle .label { display: none; }
 
-  /* Let the cards and the form sit in one column in thsi order:
+  /* Let the cards and the form sit in one column, in a sensible order:
      streak, timer, goal, log form, last 7 days, subjects, logged today. */
   .today-grid { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
   .stack, .pair, .rail { display: contents; }
