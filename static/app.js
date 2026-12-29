@@ -491,3 +491,36 @@ async function onDiscard() {
         showToast(error.message);
     }
 }
+
+//-------------the stop dialog--------------
+
+const stopDialog = $("#stop-dialog");
+const stopForm = $("#stop-form");
+const stopMinutes = $("#stop-minutes");
+const stopNote = $("#stop-note");
+const stopSave = $("#stop-save");
+const LONG_TIMER_MINUTES = 240; //warn when a timer ran longer than 4 hours
+
+async function openStopDialog() {
+    timerStop.disabled = true;
+    try {
+        await syncTimer(); //get the exact time and make sure it's still running
+        if (!timer.running) {
+            await loadOrShowError();
+            return showToast("That timer is no longer running.");
+        }
+        const suggested = timer.suggested_minutes;
+        $("#stop-summary").textContent = `You timed ${formatClock(timer.elapsed_seconds)}. Change the minutes if you took a break.`;
+        const warning = $("#stop-warning");
+        warning.hidden = suggested <= LONG_TIMER_MINUTES;
+        warning.textContent = `This timer has been running for ${formatMinutes(suggested)}. Check the minutes before you save.`;
+
+        stopMinutes.value = suggested;
+        stopNote.value = "";
+        stopPicker.newInput.value = "";
+        $("#stop-error").textContent = "";
+        stopDialog.showModal();
+    }   finally {
+        timerStop.disabled = false;
+    }
+}
