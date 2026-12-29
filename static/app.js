@@ -458,3 +458,36 @@ function tickClock() {
     $("#timer-clock").textContent = formatClock(seconds);
     document.title = timer.running ? `${formatClock(seconds)} · Study Tracker` : "Study Tracker";
 }
+
+//ask server for the real elapsed time
+async function syncTimer() {
+    try {
+        setTimer(await api("/api/timer"));
+    }   catch {
+        //keep counting
+    }
+}
+
+async function onStart() {
+    timerStart.disabled = true;
+    try {
+        setTimer(await api("/api/timer/start", { method: "POST"}));
+    }   catch (error) {
+        showToast(error.message);
+        await loadOrShowError();
+    }   finally {
+        timerStart.disabled = false;
+    }
+}
+
+async function onDiscard() {
+    if (!discardArmed) return armDiscard(true);
+    armDiscard(false);
+    try {
+        await api("/api/timer", { method: "DELETE" });
+        await loadOrShowError();
+        showToast("Timer discarded.");
+    }   catch (error) {
+        showToast(error.message);
+    }
+}
