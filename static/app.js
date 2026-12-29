@@ -588,3 +588,30 @@ function showView() {
         else link.removeAttribute("aria-current");
     });
 }
+
+//-------------start--------------
+
+form.addEventListener("submit", onSubmit);
+document.querySelectorAll(".preset").forEach((button)  =>
+    button.addEventListener("click", () => {
+        minutesInput.value = button.dataset.minutes;
+    }),
+);
+
+timerStart.addEventListener("click", onStart);
+timerStop.addEventListener("click", openStopDialog);
+timerDiscard.addEventListener("click", onDiscard);
+stopForm.addEventListener("submit", onStopSubmit);
+$("#stop-cancel").addEventListener("click", () => stopDialog.close());
+
+window.addEventListener("hashchange", showView);
+// Coming back to the tab (maybe after midnight) refreshes the numbers.
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) loadOrShowError();
+});
+setInterval(tickClock, 500);
+//while timer runs, it re checks every 30 seconds
+setInterval(() => { if (timer.running) syncTimer(); }, 30000);
+
+showView();
+loadOrShowError();
