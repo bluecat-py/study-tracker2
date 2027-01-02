@@ -6,7 +6,7 @@
   <title>Study Tracker</title>
   <link rel="stylesheet" href="/static/base.css">
   <script>
-    // Apply a saved light/dark choice before the page paints, so it doesn't flash.
+    // Apply a saved light/dark choice before the page paints
     try {
       const saved = localStorage.getItem("theme");
       if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
