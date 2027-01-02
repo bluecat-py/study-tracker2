@@ -506,15 +506,16 @@ const LONG_TIMER_MINUTES = 240; // warn when a timer ran longer than 4 hours
 
 async function openStopDialog() {
   timerStop.disabled = true;
+  const shown = timerSeconds(); // the time on screen when Stop was clicked
   try {
-    await syncTimer(); // get the exact time and make sure it's still running
+    await syncTimer(); // make sure it's still running and fix any drift
     if (!timer.running) {
       await loadOrShowError();
       return showToast("That timer is no longer running.");
     }
     const suggested = timer.suggested_minutes;
     $("#stop-summary").textContent =
-      `You timed ${formatClock(timer.elapsed_seconds)}. Change the minutes if you took a break.`;
+      `You timed ${formatClock(Math.min(shown, timer.elapsed_seconds))}. Change the minutes if you took a break.`;
     const warning = $("#stop-warning");
     warning.hidden = suggested <= LONG_TIMER_MINUTES;
     warning.textContent = `This timer has been running for ${formatMinutes(suggested)}. Check the minutes before you save.`;
@@ -594,6 +595,33 @@ function showView() {
   });
 }
 
+/* ---------- theme ---------- */
+
+// Auto follows the system. The choice is remembered in this browser only.
+const THEMES = ["auto", "light", "dark"];
+const themeToggle = $("#theme-toggle");
+
+function currentTheme() {
+  return document.documentElement.dataset.theme || "auto";
+}
+
+function showTheme() {
+  const name = currentTheme();
+  themeToggle.querySelector(".label").textContent = `Theme: ${name[0].toUpperCase()}${name.slice(1)}`;
+  themeToggle.setAttribute("aria-label", `Theme: ${name}. Click to change.`);
+}
+
+themeToggle.addEventListener("click", () => {
+  const next = THEMES[(THEMES.indexOf(currentTheme()) + 1) % THEMES.length];
+  if (next === "auto") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = next;
+  try {
+    if (next === "auto") localStorage.removeItem("theme");
+    else localStorage.setItem("theme", next);
+  } catch (e) {}
+  showTheme();
+});
+
 /* ---------- start ---------- */
 
 form.addEventListener("submit", onSubmit);
@@ -619,5 +647,6 @@ setInterval(tickClock, 500);
 // While a timer runs, re-check with the server every 30 seconds.
 setInterval(() => { if (timer.running) syncTimer(); }, 30000);
 
+showTheme();
 showView();
 loadOrShowError();
